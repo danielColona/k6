@@ -1,5 +1,6 @@
 import http from 'k6/http';
 import { sleep, check } from 'k6';
+import { BASE_URL } from './test/k6/config/ambiente.js';
 
 export const options = {
   summaryTrendStats: ['avg', 'min', 'max', 'p(95)', 'p(99)'], //editar resultados
@@ -9,8 +10,8 @@ export const options = {
 };
 
 export default function() {
-  let res = http.get('https://quickpizza.grafana.com');
-  //let res2 = http.get('https://quickpizza.grafana.com');
+  let res = http.get(`${BASE_URL}/products`);
+  //let res2 = http.get(`${BASE_URL}/products`);
 
   check(res, { 
     'status is 200': (r) => r.status === 200,
