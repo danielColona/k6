@@ -5,7 +5,7 @@ Projeto de testes de performance da [E-commerce Performance Lab API](https://git
 | Entregável | Onde está |
 |---|---|
 | Código dos testes | [test/k6](test/k6) |
-| HTML do web dashboard | [reports/dashboard-loja.html](reports/dashboard-loja.html) (baixe e abra no navegador) |
+| HTML do web dashboard | [Abrir os gráficos no navegador](https://danielcolona.github.io/k6/reports/dashboard-loja.html) (arquivo no repositório: [reports/dashboard-loja.html](reports/dashboard-loja.html)) |
 | Bônus: endpoints fora do SLO | [docs/evidencias-slo.md](docs/evidencias-slo.md) |
 
 ## Como rodar
