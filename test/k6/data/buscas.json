@@ -1,0 +1,12 @@
+[
+  { "termo": "notebook", "categoria": "Electronics", "precoMinimo": 40, "precoMaximo": 100000 },
+  { "termo": "smartphone", "categoria": "Computers", "precoMinimo": 50, "precoMaximo": 100000 },
+  { "termo": "headphone", "categoria": "Smartphones", "precoMinimo": 100, "precoMaximo": 100000 },
+  { "termo": "keyboard", "categoria": "Gaming", "precoMinimo": 100, "precoMaximo": 100000 },
+  { "termo": "monitor", "categoria": "Books", "precoMinimo": 150, "precoMaximo": 100000 },
+  { "termo": "livro", "categoria": "Home", "precoMinimo": 200, "precoMaximo": 100000 },
+  { "termo": "cadeira", "categoria": "Sports", "precoMinimo": 200, "precoMaximo": 100000 },
+  { "termo": "camera", "categoria": "Audio", "precoMinimo": 300, "precoMaximo": 100000 },
+  { "termo": "tv", "categoria": "Kitchen", "precoMinimo": 300, "precoMaximo": 100000 },
+  { "termo": "shoes", "categoria": "Fashion", "precoMinimo": 300, "precoMaximo": 100000 }
+]

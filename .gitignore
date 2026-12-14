@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+
+# Saídas brutas dos exercícios de aula
+/resultado.csv
+/resultado.json

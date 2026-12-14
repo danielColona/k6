@@ -1,0 +1,12 @@
+[
+  { "nome": "Ana Souza", "quantidade": 1 },
+  { "nome": "Bruno Lima", "quantidade": 2 },
+  { "nome": "Carla Mendes", "quantidade": 1 },
+  { "nome": "Diego Rocha", "quantidade": 3 },
+  { "nome": "Elisa Prado", "quantidade": 2 },
+  { "nome": "Felipe Nunes", "quantidade": 1 },
+  { "nome": "Gabriela Dias", "quantidade": 4 },
+  { "nome": "Henrique Alves", "quantidade": 1 },
+  { "nome": "Isabela Castro", "quantidade": 2 },
+  { "nome": "João Ferreira", "quantidade": 5 }
+]
