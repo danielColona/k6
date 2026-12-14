@@ -30,22 +30,20 @@ k6 run test/k6/tests/loja.test.js
 # Varredura de SLO (cerca de 11 min): mede os 25 endpoints, um de cada vez
 k6 run test/k6/tests/varredura-slo.test.js
 
-# Um endpoint só, com mais carga (cerca de 30 s). É assim que aparecem os problemas de latência
-k6 run -e SCAN_ONLY="GET /search/products" -e SCAN_RPS=100 test/k6/tests/varredura-slo.test.js
+# A mesma varredura com mais carga. É assim que aparecem os problemas de latência
+k6 run -e SCAN_RPS=100 test/k6/tests/varredura-slo.test.js
+
+# Um endpoint só (cerca de 30 s)
+k6 run -e SCAN_RPS=100 -e SCAN_ONLY="GET /search/products" test/k6/tests/varredura-slo.test.js
 ```
 
 **3. Para gerar o HTML do web dashboard:**
 
-```powershell
-# PowerShell
-$env:K6_WEB_DASHBOARD="true"; $env:K6_WEB_DASHBOARD_EXPORT="reports/dashboard-loja.html"
-k6 run test/k6/tests/loja.test.js
+```bash
+k6 run --out "web-dashboard=export=reports/dashboard-loja.html" test/k6/tests/loja.test.js
 ```
 
-```bash
-# Bash
-K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=reports/dashboard-loja.html k6 run test/k6/tests/loja.test.js
-```
+Durante a execução, o dashboard também fica disponível ao vivo em http://localhost:5665.
 
 > **O teste termina com thresholds reprovados, e isso é o esperado.** Os thresholds são o SLO da API, e a API tem endpoints que não cumprem esse SLO. O k6 sai com código 99 e aponta quais são. A análise está em [docs/evidencias-slo.md](docs/evidencias-slo.md).
 
@@ -61,9 +59,12 @@ test/k6/
 ├── config/       variáveis de ambiente, cenários de carga e SLO
 ├── utils/        requests, dados únicos, métricas, think time, setup e relatório
 └── data/         massa de teste em JSON
+
+docs/             evidências do bônus
+reports/          dashboard e resumo do teste principal, e as duas rodadas de medição do bônus
 ```
 
-Os arquivos `test.js`, `teststage.js` e `testpost.js`, na raiz, são os exercícios de aula que serviram de base.
+Os arquivos `test.js`, `teststage.js` e `testpost.js`, na raiz, são os exercícios de aula que serviram de base, adaptados para esta API. Rodam do mesmo jeito: `k6 run teststage.js`.
 
 ## Onde cada conceito foi aplicado
 
@@ -77,7 +78,7 @@ Os arquivos `test.js`, `teststage.js` e `testpost.js`, na raiz, são os exercíc
 | 6 | [Reaproveitamento de dados](#6-reaproveitamento-de-dados-de-outra-request) | [flows/jornadaCompra.js](test/k6/flows/jornadaCompra.js) |
 | 7 | [Variáveis de ambiente](#7-variáveis-de-ambiente) | [config/ambiente.js](test/k6/config/ambiente.js) |
 | 8 | [SharedArray (data driven)](#8-massa-externa-com-sharedarray-data-driven-test) | [utils/massa.js](test/k6/utils/massa.js) |
-| 9 | [Função setup](#9-função-setup) | [utils/preparacao.js](test/k6/utils/preparacao.js) |
+| 9 | [Função setup](#9-função-setup) | [tests/loja.test.js](test/k6/tests/loja.test.js) |
 | 10 | [Métricas customizadas](#10-métricas-customizadas) | [utils/metricas.js](test/k6/utils/metricas.js) |
 | 11 | [Modelo fechado](#11-modelo-fechado) | [config/cenarios.js](test/k6/config/cenarios.js) |
 | 12 | [Modelo aberto](#12-modelo-aberto) | [config/cenarios.js](test/k6/config/cenarios.js) |
@@ -121,9 +122,13 @@ Há também checks de regra de negócio em [flows/jornadaCompra.js](test/k6/flow
 Em [config/slo.js](test/k6/config/slo.js). O SLO vira um par de thresholds para **cada endpoint**, filtrado pela tag `name`. Assim o resultado aponta o endpoint com problema, em vez de escondê-lo na média geral:
 
 ```js
-thresholds[`http_req_duration{name:${endpoint}}`] = [`avg<=${SLO_LATENCIA_MEDIA_MS}`]; // 400 ms
-thresholds[`erros_aplicacao{name:${endpoint}}`] = [`rate<=${SLO_TAXA_ERRO}`];          // 1%
+const porEndpoint = (endpoint) => `{name:${endpoint}}`;
+// ...
+thresholds[`http_req_duration${filtro(endpoint)}`] = [`avg<=${SLO_LATENCIA_MEDIA_MS}`]; // 400 ms
+thresholds[`erros_aplicacao${filtro(endpoint)}`] = [`rate<=${SLO_TAXA_ERRO}`];          // 1%
 ```
+
+Na varredura, o filtro inclui também a tag `scenario`. Assim as requests de preparação, como o login feito no `setup`, não entram na conta do endpoint medido.
 
 Em [tests/loja.test.js](test/k6/tests/loja.test.js) ficam os thresholds gerais: `http_req_failed`, `checks`, `dropped_iterations` e as métricas customizadas.
 
@@ -145,6 +150,14 @@ Em [flows/jornadaCompra.js](test/k6/flows/jornadaCompra.js):
 - o **id do produto** devolvido por `GET /search/products` é usado para consultar o detalhe e o estoque;
 - o **id do pedido** devolvido por `POST /orders` é usado para pagar e consultar o pedido.
 
+O token entra no cabeçalho de todas as requests autenticadas, em [utils/http.js](test/k6/utils/http.js):
+
+```js
+if (token) headers.Authorization = `Bearer ${token}`;
+```
+
+E o id do pedido, em [flows/jornadaCompra.js](test/k6/flows/jornadaCompra.js):
+
 ```js
 const pedido = pedidos.criarPedido(token);
 const pedidoId = campo(pedido, 'id');
@@ -154,7 +167,13 @@ const pagamento = pedidos.atualizarStatusPedido(token, pedidoId, 'PAID');
 
 ### 7. Variáveis de ambiente
 
-Em [config/ambiente.js](test/k6/config/ambiente.js), lidas de `__ENV`, com valor padrão e validação. Exemplo:
+Em [config/ambiente.js](test/k6/config/ambiente.js), lidas de `__ENV`, com valor padrão e validação:
+
+```js
+export const BASE_URL = (__ENV.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+```
+
+Para mudar um valor, use `-e` na linha de comando:
 
 ```bash
 k6 run -e BASE_URL=http://localhost:3000 -e VUS=20 -e RPS=30 test/k6/tests/loja.test.js
@@ -188,7 +207,19 @@ Cada iteração sorteia um cliente (nome e quantidade a comprar) e uma busca (te
 
 ### 9. Função setup
 
-Chamada em [tests/loja.test.js](test/k6/tests/loja.test.js) e implementada em [utils/preparacao.js](test/k6/utils/preparacao.js). Roda uma vez, antes da carga:
+Declarada em [tests/loja.test.js](test/k6/tests/loja.test.js), com os passos em [utils/preparacao.js](test/k6/utils/preparacao.js). O que ela devolve chega como parâmetro para todos os VUs:
+
+```js
+export function setup() {
+  return prepararLoja(20);
+}
+
+export function comprar(loja) {
+  jornadaCompra(loja.produtos);
+}
+```
+
+Roda uma única vez, antes da carga:
 
 1. confere se a API está no ar e interrompe com uma mensagem clara se não estiver;
 2. autentica o admin;
@@ -208,16 +239,62 @@ Em [utils/metricas.js](test/k6/utils/metricas.js), com os quatro tipos do k6:
 | `pedidos_criados`, `usuarios_cadastrados` | Counter | Volume de negócio gerado |
 | `valor_ultimo_pedido` | Gauge | Valor do último pedido fechado |
 
+Exemplo da criação, em [utils/metricas.js](test/k6/utils/metricas.js), e do uso, em [utils/http.js](test/k6/utils/http.js):
+
+```js
+export const errosAplicacao = new Rate('erros_aplicacao');
+
+errosAplicacao.add(res.status === 0 || res.status >= 500, { name: endpoint });
+```
+
+As demais são alimentadas em [flows/jornadaCompra.js](test/k6/flows/jornadaCompra.js). `erros_aplicacao`, `jornadas_concluidas`, `duracao_jornada_compra` e `pedidos_criados` também têm thresholds.
+
 ### 11. Modelo fechado
 
 Cenário `fechado` em [config/cenarios.js](test/k6/config/cenarios.js), com o executor `ramping-vus`. A carga é a quantidade de **usuários virtuais**, cada um fazendo a [jornada de compra](test/k6/flows/jornadaCompra.js) completa. Se a API fica lenta, o número de requests cai junto.
+
+```js
+fechado: {
+  exec: 'comprar',
+  executor: 'ramping-vus',
+  startVUs: 0,
+  stages: [
+    { duration: '30s', target: VUS }, // rampup
+    { duration: DURACAO, target: VUS }, // carga constante
+    { duration: '30s', target: 0 }, // rampdown
+  ],
+```
 
 ### 12. Modelo aberto
 
 Cenário `aberto` em [config/cenarios.js](test/k6/config/cenarios.js), com o executor `ramping-arrival-rate`. A carga é o **throughput**: as iterações da [navegação no catálogo](test/k6/flows/navegacaoCatalogo.js) começam no ritmo definido em `RPS`, mesmo que a API fique lenta.
 
-A [varredura de SLO](test/k6/tests/varredura-slo.test.js) também usa modelo aberto (`constant-arrival-rate`), para que todos os endpoints recebam exatamente a mesma carga.
+```js
+aberto: {
+  exec: 'navegar',
+  executor: 'ramping-arrival-rate',
+  startRate: 1,
+  timeUnit: '1s',
+  stages: [
+    { duration: '30s', target: RPS }, // rampup
+    { duration: DURACAO, target: RPS }, // throughput constante
+    { duration: '30s', target: 0 }, // rampdown
+  ],
+  preAllocatedVUs: RPS * 2,
+  maxVUs: RPS * 10,
+```
+
+A [varredura de SLO](test/k6/tests/varredura-slo.test.js) também usa modelo aberto (`constant-arrival-rate`), para que todos os endpoints recebam a mesma carga.
 
 ### 13. Modularização
 
-Cada camada só conhece a de baixo: `tests` → `flows` → `services` → `utils/http.js`. Uma mudança de rota mexe em um único arquivo de `services/`, e os dois testes reaproveitam os mesmos módulos. Token, tags, check de status e métrica de erro ficam em um ponto só, a função `enviar()` de [utils/http.js](test/k6/utils/http.js).
+O teste é dividido em módulos, importados onde são necessários. Em [flows/jornadaCompra.js](test/k6/flows/jornadaCompra.js), por exemplo:
+
+```js
+import * as auth from '../services/auth.js';
+import * as carrinho from '../services/carrinho.js';
+import { novoUsuario, sortear } from '../utils/gerador.js';
+import { pensar } from '../utils/pausa.js';
+```
+
+O caminho de uma request é `tests` → `flows` → `services` → `utils/http.js`. Uma mudança de rota mexe em um único arquivo de `services/`, e os dois testes reaproveitam os mesmos módulos. Token, tags, check de status e métrica de erro ficam em um ponto só, a função `enviar()` de [utils/http.js](test/k6/utils/http.js).

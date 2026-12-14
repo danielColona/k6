@@ -1,0 +1,211 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✗ 'rate>=0.99' rate=98.03%
+
+    dropped_iterations
+    ✓ 'count==0' count=0
+
+    duracao_jornada_compra
+    ✓ 'p(95)<3000' p(95)=432.95ms
+
+    erros_aplicacao{name:GET /auth/me}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:GET /cart}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:GET /categories}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:GET /orders}
+    ✗ 'rate<=0.01' rate=7.14%
+
+    erros_aplicacao{name:GET /orders/:id}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:GET /products}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:GET /products/:id}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:GET /products/:id/stock}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:GET /search/products}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:GET /users/me}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:PATCH /cart/items/:productId}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:PATCH /orders/:id/status}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:POST /auth/login}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:POST /auth/register}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:POST /cart/items}
+    ✓ 'rate<=0.01' rate=0.00%
+
+    erros_aplicacao{name:POST /orders}
+    ✗ 'rate<=0.01' rate=87.50%
+
+    http_req_duration{name:GET /auth/me}
+    ✓ 'avg<=400' avg=3.36ms
+
+    http_req_duration{name:GET /cart}
+    ✓ 'avg<=400' avg=3.29ms
+
+    http_req_duration{name:GET /categories}
+    ✓ 'avg<=400' avg=5.16ms
+
+    http_req_duration{name:GET /orders}
+    ✓ 'avg<=400' avg=58.78ms
+
+    http_req_duration{name:GET /orders/:id}
+    ✓ 'avg<=400' avg=2.26ms
+
+    http_req_duration{name:GET /products}
+    ✓ 'avg<=400' avg=187.12ms
+
+    http_req_duration{name:GET /products/:id}
+    ✓ 'avg<=400' avg=2.83ms
+
+    http_req_duration{name:GET /products/:id/stock}
+    ✓ 'avg<=400' avg=1.96ms
+
+    http_req_duration{name:GET /search/products}
+    ✓ 'avg<=400' avg=62.38ms
+
+    http_req_duration{name:GET /users/me}
+    ✓ 'avg<=400' avg=5.74ms
+
+    http_req_duration{name:PATCH /cart/items/:productId}
+    ✓ 'avg<=400' avg=4.54ms
+
+    http_req_duration{name:PATCH /orders/:id/status}
+    ✓ 'avg<=400' avg=6.39ms
+
+    http_req_duration{name:POST /auth/login}
+    ✓ 'avg<=400' avg=60.82ms
+
+    http_req_duration{name:POST /auth/register}
+    ✓ 'avg<=400' avg=63.64ms
+
+    http_req_duration{name:POST /cart/items}
+    ✓ 'avg<=400' avg=7.48ms
+
+    http_req_duration{name:POST /orders}
+    ✓ 'avg<=400' avg=62.68ms
+
+    http_req_failed
+    ✗ 'rate<=0.01' rate=2.47%
+
+    jornadas_concluidas
+    ✗ 'rate>=0.99' rate=12.50%
+
+    pedidos_criados
+    ✓ 'count>0' count=14
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 5048   39.393552/s
+    checks_succeeded...: 98.03% 4949 out of 5048
+    checks_failed......: 1.96%  99 out of 5048
+
+    ✓ GET /status retorna 200
+    ✓ POST /auth/login retorna 200
+    ✓ POST /categories retorna 201
+    ✓ POST /products retorna 201
+    ✓ GET /categories retorna 200
+    ✓ GET /products retorna 200
+    ✓ página de produtos não veio vazia
+    ✓ GET /products/:id retorna 200
+    ✓ POST /auth/register retorna 201
+    ✓ GET /auth/me retorna 200
+    ✓ GET /search/products retorna 200
+    ✓ GET /products/:id/stock retorna 200
+    ✓ POST /cart/items retorna 201
+    ✓ PATCH /cart/items/:productId retorna 200
+    ✓ GET /cart retorna 200
+    ✓ carrinho contém o produto e a quantidade escolhidos
+    ✓ GET /users/me retorna 200
+    ✗ POST /orders retorna 201
+      ↳  12% — ✓ 14 / ✗ 98
+    ✓ PATCH /orders/:id/status retorna 200
+    ✓ GET /orders/:id retorna 200
+    ✗ GET /orders retorna 200
+      ↳  92% — ✓ 13 / ✗ 1
+    ✓ pedido foi pago
+    ✓ DELETE /products/:id retorna 204
+
+    CUSTOM
+    duracao_jornada_compra....................: avg=366.74ms min=300.91ms med=350.9ms  max=466.23ms p(90)=415.01ms p(95)=432.95ms p(99)=459.58ms
+    erros_aplicacao...........................: 2.47%   99 out of 4008
+      { name:GET /auth/me }...................: 0.00%   0 out of 112
+      { name:GET /cart }......................: 0.00%   0 out of 112
+      { name:GET /categories }................: 0.00%   0 out of 914
+      { name:GET /orders }....................: 7.14%   1 out of 14
+      { name:GET /orders/:id }................: 0.00%   0 out of 14
+      { name:GET /products }..................: 0.00%   0 out of 914
+      { name:GET /products/:id }..............: 0.00%   0 out of 1026
+      { name:GET /products/:id/stock }........: 0.00%   0 out of 112
+      { name:GET /search/products }...........: 0.00%   0 out of 112
+      { name:GET /users/me }..................: 0.00%   0 out of 112
+      { name:PATCH /cart/items/:productId }...: 0.00%   0 out of 61
+      { name:PATCH /orders/:id/status }.......: 0.00%   0 out of 14
+      { name:POST /auth/login }...............: 0.00%   0 out of 113
+      { name:POST /auth/register }............: 0.00%   0 out of 112
+      { name:POST /cart/items }...............: 0.00%   0 out of 112
+      { name:POST /orders }...................: 87.50%  98 out of 112
+    jornadas_concluidas.......................: 12.50%  14 out of 112
+    pedidos_criados...........................: 14      0.109253/s
+    usuarios_cadastrados......................: 112     0.874025/s
+    valor_ultimo_pedido.......................: 1874.58 min=58.87      max=3647.8
+
+    HTTP
+    http_req_duration.........................: avg=52.51ms  min=0s       med=2.56ms   max=297.51ms p(90)=204.56ms p(95)=211.35ms p(99)=239.89ms
+      { expected_response:true }..............: avg=52.24ms  min=0s       med=2.49ms   max=297.51ms p(90)=204.81ms p(95)=211.58ms p(99)=240.44ms
+      { name:GET /auth/me }...................: avg=3.36ms   min=506.4µs  med=1.89ms   max=55.32ms  p(90)=3.43ms   p(95)=4.7ms    p(99)=47.6ms  
+      { name:GET /cart }......................: avg=3.29ms   min=536.4µs  med=2.14ms   max=69.56ms  p(90)=3.4ms    p(95)=3.77ms   p(99)=55.11ms 
+      { name:GET /categories }................: avg=5.16ms   min=0s       med=2.08ms   max=99.17ms  p(90)=6.47ms   p(95)=30.32ms  p(99)=63.64ms 
+      { name:GET /orders }....................: avg=58.78ms  min=52.58ms  med=58.62ms  max=66.53ms  p(90)=65.03ms  p(95)=66.04ms  p(99)=66.43ms 
+      { name:GET /orders/:id }................: avg=2.26ms   min=604µs    med=2.43ms   max=3.01ms   p(90)=2.97ms   p(95)=3ms      p(99)=3.01ms  
+      { name:GET /products }..................: avg=187.12ms min=51.56ms  med=203.55ms max=297.51ms p(90)=218.35ms p(95)=235.73ms p(99)=264.94ms
+      { name:GET /products/:id }..............: avg=2.83ms   min=0s       med=1.46ms   max=104ms    p(90)=2.48ms   p(95)=3.4ms    p(99)=59.97ms 
+      { name:GET /products/:id/stock }........: avg=1.96ms   min=0s       med=1.49ms   max=44.91ms  p(90)=2.41ms   p(95)=2.66ms   p(99)=5.41ms  
+      { name:GET /search/products }...........: avg=62.38ms  min=51.02ms  med=59.06ms  max=110.98ms p(90)=72.71ms  p(95)=93.85ms  p(99)=109.87ms
+      { name:GET /users/me }..................: avg=5.74ms   min=443.9µs  med=2.43ms   max=81.19ms  p(90)=4.76ms   p(95)=31.35ms  p(99)=71.93ms 
+      { name:PATCH /cart/items/:productId }...: avg=4.54ms   min=720.7µs  med=3.87ms   max=65.12ms  p(90)=5.5ms    p(95)=5.83ms   p(99)=29.77ms 
+      { name:PATCH /orders/:id/status }.......: avg=6.39ms   min=1.82ms   med=3.41ms   max=48.86ms  p(90)=4.31ms   p(95)=19.98ms  p(99)=43.09ms 
+      { name:POST /auth/login }...............: avg=60.82ms  min=21.66ms  med=59.82ms  max=104.89ms p(90)=85.49ms  p(95)=93.18ms  p(99)=104.19ms
+      { name:POST /auth/register }............: avg=63.64ms  min=23.13ms  med=62.75ms  max=116.89ms p(90)=91.17ms  p(95)=100.6ms  p(99)=113ms   
+      { name:POST /cart/items }...............: avg=7.48ms   min=1.06ms   med=3.49ms   max=100.17ms p(90)=14.47ms  p(95)=32.78ms  p(99)=65.51ms 
+      { name:POST /orders }...................: avg=62.68ms  min=50.67ms  med=59.31ms  max=137.46ms p(90)=69.65ms  p(95)=90.74ms  p(99)=108.98ms
+    http_req_failed...........................: 2.47%   99 out of 4008
+    http_reqs.................................: 4008    31.277606/s
+
+    EXECUTION
+    dropped_iterations........................: 0       0/s
+    iteration_duration........................: avg=1.09s    min=54.48ms  med=210.41ms max=13.59s   p(90)=6.35s    p(95)=8.6s     p(99)=10.21s  
+    iterations................................: 1026    8.006693/s
+    vus.......................................: 1       min=0          max=13    
+    vus_max...................................: 30      min=30         max=30    
+
+    NETWORK
+    data_received.............................: 4.5 MB  35 kB/s
+    data_sent.................................: 671 kB  5.2 kB/s
+
+
+
+time="2026-12-14T00:35:31-03:00" level=error msg="thresholds on metrics 'checks, erros_aplicacao{name:GET /orders}, erros_aplicacao{name:POST /orders}, http_req_failed, jornadas_concluidas' have been crossed"
