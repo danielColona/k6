@@ -19,29 +19,16 @@ import { buscas } from '../utils/massa.js';
 import { limparLoja, prepararLoja, tentar } from '../utils/preparacao.js';
 import { gerarRelatorioSlo } from '../utils/relatorio.js';
 
-const MAX_VUS = 100;
+const TOTAL_CLIENTES = 100;
 
-// O que executar em cada endpoint. "cliente" é exclusivo do VU; "loja" vem do setup().
+// O que executar em cada endpoint. "loja", "clientes" e "pedido" são criados no setup().
+// As leituras vêm antes das escritas, porque criar produtos e pedidos aumenta o que as listagens
+// precisam processar. Login e cadastro ficam por último por serem os mais pesados para a CPU.
 const acoes = {
   [ENDPOINTS.STATUS]: () => catalogo.status(),
 
-  [ENDPOINTS.AUTH_ME]: ({ cliente }) => auth.usuarioAutenticado(cliente.token),
-  [ENDPOINTS.CONSULTAR_PERFIL]: ({ cliente }) => usuario.consultarPerfil(cliente.token),
-  [ENDPOINTS.ATUALIZAR_PERFIL]: ({ cliente }) => usuario.atualizarPerfil(cliente.token, { name: 'Cliente Atualizado' }),
-
   [ENDPOINTS.LISTAR_CATEGORIAS]: () => catalogo.listarCategorias(),
   [ENDPOINTS.CONSULTAR_CATEGORIA]: ({ loja }) => catalogo.consultarCategoria(loja.categoriaId),
-  [ENDPOINTS.CRIAR_CATEGORIA]: ({ loja }) => catalogo.criarCategoria(loja.tokenAdmin, novaCategoria()),
-
-  [ENDPOINTS.CONSULTAR_PRODUTO]: ({ loja }) => catalogo.consultarProduto(sortear(loja.produtos)),
-  [ENDPOINTS.CONSULTAR_ESTOQUE]: ({ loja }) => catalogo.consultarEstoque(sortear(loja.produtos)),
-  [ENDPOINTS.ATUALIZAR_PRODUTO]: ({ loja }) =>
-    catalogo.atualizarProduto(loja.tokenAdmin, sortear(loja.produtos), { price: 99.9 }),
-  [ENDPOINTS.CRIAR_PRODUTO]: ({ loja }) => catalogo.criarProduto(loja.tokenAdmin, novoProduto(loja.categoriaId)),
-  [ENDPOINTS.REMOVER_PRODUTO]: ({ loja }) => {
-    const id = campo(catalogo.criarProduto(loja.tokenAdmin, novoProduto(loja.categoriaId)), 'id');
-    if (id) catalogo.removerProduto(loja.tokenAdmin, id);
-  },
   [ENDPOINTS.LISTAR_PRODUTOS]: () => {
     const busca = sortear(buscas);
     catalogo.listarProdutos({ category: busca.categoria, minPrice: busca.precoMinimo, page: 1, limit: 10 });
@@ -50,9 +37,27 @@ const acoes = {
     const busca = sortear(buscas);
     catalogo.buscarProdutos({ q: busca.termo, category: busca.categoria, page: 1, limit: 10 });
   },
+  [ENDPOINTS.CONSULTAR_PRODUTO]: ({ loja }) => catalogo.consultarProduto(sortear(loja.produtos)),
+  [ENDPOINTS.CONSULTAR_ESTOQUE]: ({ loja }) => catalogo.consultarEstoque(sortear(loja.produtos)),
 
+  [ENDPOINTS.AUTH_ME]: ({ cliente }) => auth.usuarioAutenticado(cliente.token),
+  [ENDPOINTS.CONSULTAR_PERFIL]: ({ cliente }) => usuario.consultarPerfil(cliente.token),
   [ENDPOINTS.CONSULTAR_CARRINHO]: ({ cliente }) => carrinho.consultarCarrinho(cliente.token),
-  [ENDPOINTS.ESVAZIAR_CARRINHO]: ({ cliente }) => carrinho.esvaziarCarrinho(cliente.token),
+  [ENDPOINTS.LISTAR_PEDIDOS]: ({ cliente }) => pedidos.listarPedidos(cliente.token),
+  [ENDPOINTS.CONSULTAR_PEDIDO]: ({ pedido }) => pedidos.consultarPedido(pedido.token, pedido.id),
+
+  [ENDPOINTS.ATUALIZAR_PERFIL]: ({ cliente }) => usuario.atualizarPerfil(cliente.token, { name: 'Cliente Atualizado' }),
+  [ENDPOINTS.ATUALIZAR_STATUS_PEDIDO]: ({ pedido }) =>
+    pedidos.atualizarStatusPedido(pedido.token, pedido.id, 'PAID'),
+  [ENDPOINTS.ATUALIZAR_PRODUTO]: ({ loja }) =>
+    catalogo.atualizarProduto(loja.tokenAdmin, sortear(loja.produtos), { price: 99.9 }),
+  [ENDPOINTS.CRIAR_CATEGORIA]: ({ loja }) => catalogo.criarCategoria(loja.tokenAdmin, novaCategoria()),
+  [ENDPOINTS.CRIAR_PRODUTO]: ({ loja }) => catalogo.criarProduto(loja.tokenAdmin, novoProduto(loja.categoriaId)),
+  [ENDPOINTS.REMOVER_PRODUTO]: ({ loja }) => {
+    const id = campo(catalogo.criarProduto(loja.tokenAdmin, novoProduto(loja.categoriaId)), 'id');
+    if (id) catalogo.removerProduto(loja.tokenAdmin, id);
+  },
+
   [ENDPOINTS.ADICIONAR_ITEM]: ({ cliente, produto }) => carrinho.adicionarItem(cliente.token, produto, 1),
   [ENDPOINTS.ATUALIZAR_ITEM]: ({ cliente, produto }) => {
     const adicionado = carrinho.adicionarItem(cliente.token, produto, 1).status === 201;
@@ -62,11 +67,7 @@ const acoes = {
     const adicionado = carrinho.adicionarItem(cliente.token, produto, 1).status === 201;
     if (adicionado) carrinho.removerItem(cliente.token, produto);
   },
-
-  [ENDPOINTS.LISTAR_PEDIDOS]: ({ cliente }) => pedidos.listarPedidos(cliente.token),
-  [ENDPOINTS.CONSULTAR_PEDIDO]: ({ pedido }) => pedidos.consultarPedido(pedido.token, pedido.id),
-  [ENDPOINTS.ATUALIZAR_STATUS_PEDIDO]: ({ pedido }) =>
-    pedidos.atualizarStatusPedido(pedido.token, pedido.id, 'PAID'),
+  [ENDPOINTS.ESVAZIAR_CARRINHO]: ({ cliente }) => carrinho.esvaziarCarrinho(cliente.token),
   [ENDPOINTS.CRIAR_PEDIDO]: ({ cliente, produto }) => {
     const adicionado = carrinho.adicionarItem(cliente.token, produto, 1).status === 201;
     if (adicionado) pedidos.criarPedido(cliente.token);
@@ -79,18 +80,24 @@ const acoes = {
 const selecionados = Object.keys(acoes).filter((endpoint) => !SCAN_ONLY || endpoint === SCAN_ONLY);
 if (selecionados.length === 0) throw new Error(`SCAN_ONLY="${SCAN_ONLY}" não corresponde a nenhum endpoint`);
 
+const nomeDoCenario = (endpoint) => endpoint.replace(/[^A-Za-z]+/g, '_');
+
+// Só entram na conta as requests feitas no cenário do próprio endpoint. Sem isso, as requests de
+// preparação (o login no setup, por exemplo), feitas sem carga, melhorariam a média artificialmente.
+const filtro = (endpoint) => `{name:${endpoint},scenario:${nomeDoCenario(endpoint)}}`;
+
 // Um cenário de modelo aberto por endpoint, em sequência
 const scenarios = {};
 selecionados.forEach((endpoint, i) => {
-  scenarios[endpoint.replace(/[^A-Za-z]+/g, '_')] = {
+  scenarios[nomeDoCenario(endpoint)] = {
     executor: 'constant-arrival-rate',
     rate: SCAN_RPS,
     timeUnit: '1s',
     duration: `${SCAN_DURATION}s`,
     startTime: `${i * (SCAN_DURATION + SCAN_INTERVALO)}s`,
     gracefulStop: `${SCAN_INTERVALO}s`,
-    preAllocatedVUs: MAX_VUS,
-    maxVUs: MAX_VUS,
+    preAllocatedVUs: 100,
+    maxVUs: 300, // folga para manter o ritmo mesmo quando as respostas demoram
     env: { ENDPOINT: endpoint },
   };
 });
@@ -99,15 +106,15 @@ export const options = {
   scenarios,
   setupTimeout: '180s',
   summaryTrendStats: ['avg', 'min', 'med', 'p(95)', 'p(99)', 'max', 'count'],
-  thresholds: thresholdsDoSlo(selecionados),
+  thresholds: thresholdsDoSlo(selecionados, filtro),
 };
 
 export function setup() {
   const loja = prepararLoja(20);
 
-  // Um cliente por VU, para que um VU não altere o carrinho do outro
+  // Cada VU usa um cliente, para que um não altere o carrinho do outro
   const clientes = [];
-  for (let i = 0; i < MAX_VUS; i++) {
+  for (let i = 0; i < TOTAL_CLIENTES; i++) {
     const novo = novoUsuario();
     tentar('registrar o cliente', () => campo(auth.registrar(novo), 'user.id'));
     const token = tentar('autenticar o cliente', () => auth.obterToken(novo.email, novo.password));
@@ -136,5 +143,5 @@ export function teardown({ loja }) {
 }
 
 export function handleSummary(data) {
-  return gerarRelatorioSlo(data, selecionados);
+  return gerarRelatorioSlo(data, selecionados, filtro);
 }

@@ -5,10 +5,10 @@ const ms = (valor) => `${valor.toFixed(1)} ms`;
 const pct = (valor) => `${(valor * 100).toFixed(2)}%`;
 
 // Monta uma linha por endpoint comparando o resultado com o SLO
-function apurar(data, endpoints) {
+function apurar(data, endpoints, filtro) {
   return endpoints.map((endpoint) => {
-    const duracao = data.metrics[`http_req_duration{name:${endpoint}}`].values;
-    const erros = data.metrics[`erros_aplicacao{name:${endpoint}}`].values;
+    const duracao = data.metrics[`http_req_duration${filtro(endpoint)}`].values;
+    const erros = data.metrics[`erros_aplicacao${filtro(endpoint)}`].values;
 
     const violacoes = [];
     if (duracao.avg > SLO_LATENCIA_MEDIA_MS) violacoes.push('LATÊNCIA');
@@ -30,9 +30,10 @@ function apurar(data, endpoints) {
 }
 
 // Usado no handleSummary(): tabela no terminal e arquivo markdown em reports/
-export function gerarRelatorioSlo(data, endpoints) {
+// "filtro" é o mesmo usado nos thresholds, para que relatório e thresholds olhem as mesmas requests
+export function gerarRelatorioSlo(data, endpoints, filtro) {
   const cabecalho = ['Endpoint', 'Requests', 'Média', 'p(95)', 'Máximo', 'Erros (5xx/timeout)', 'SLO'];
-  const linhas = apurar(data, endpoints);
+  const linhas = apurar(data, endpoints, filtro);
 
   const larguras = cabecalho.map((titulo, i) => Math.max(titulo.length, ...linhas.map((l) => l[i].length)));
   const formatar = (colunas) => `| ${colunas.map((c, i) => c.padEnd(larguras[i])).join(' | ')} |`;

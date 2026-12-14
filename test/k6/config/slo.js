@@ -37,13 +37,16 @@ export const ENDPOINTS = {
   ATUALIZAR_PERFIL: 'PATCH /users/me',
 };
 
+// Tags que selecionam, dentro de uma métrica, só as requests do endpoint
+const porEndpoint = (endpoint) => `{name:${endpoint}}`;
+
 // Gera os thresholds do SLO, um par (latência média + taxa de erro) por endpoint.
-export function thresholdsDoSlo(endpoints) {
+export function thresholdsDoSlo(endpoints, filtro = porEndpoint) {
   const thresholds = {};
 
   for (const endpoint of endpoints) {
-    thresholds[`http_req_duration{name:${endpoint}}`] = [`avg<=${SLO_LATENCIA_MEDIA_MS}`];
-    thresholds[`erros_aplicacao{name:${endpoint}}`] = [`rate<=${SLO_TAXA_ERRO}`];
+    thresholds[`http_req_duration${filtro(endpoint)}`] = [`avg<=${SLO_LATENCIA_MEDIA_MS}`];
+    thresholds[`erros_aplicacao${filtro(endpoint)}`] = [`rate<=${SLO_TAXA_ERRO}`];
   }
   return thresholds;
 }
