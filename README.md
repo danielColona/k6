@@ -29,6 +29,9 @@ k6 run test/k6/tests/loja.test.js
 
 # Varredura de SLO (cerca de 11 min): mede os 25 endpoints, um de cada vez
 k6 run test/k6/tests/varredura-slo.test.js
+
+# Um endpoint só, com mais carga (cerca de 30 s). É assim que aparecem os problemas de latência
+k6 run -e SCAN_ONLY="GET /search/products" -e SCAN_RPS=100 test/k6/tests/varredura-slo.test.js
 ```
 
 **3. Para gerar o HTML do web dashboard:**
